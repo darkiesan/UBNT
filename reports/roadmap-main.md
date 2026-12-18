@@ -19,12 +19,12 @@
 - **Same site, smaller items:** radio link at 20 MHz (~90 Mbit/s cap) and its far-end Ethernet at 100 Mbit/s; one AP
   offline; an address conflict in the router's lease table.
 - **Radio management exposure:** being fixed in another session (user); check it is done.
-- **unifi MCP:** a client-history tool (`stat/alluser`: new MACs per day, randomized MACs) was done inline this time;
-  worth adding if it is needed again.
 - **Clean up after the user is happy:** the change backups under `/root/claude-backup-20261218` on the host.
 
 ## Done
 
+- 2026-12-18 — MCP `airos` (new), unifi `networks` + `client_history`, MikroTik `dhcp_health`; skills
+  unifi-ops and routeros-ops updated.
 - 2026-12-18 — Customer site Wi-Fi clients without an address: DHCP always-broadcast fixed; outages traced to
   power at the site (see CHANGELOG).
 - 2026-12-18 — Controller shell, root and API access working; DNS, NTP, journald, disk warning fixed; UniFi pinned at

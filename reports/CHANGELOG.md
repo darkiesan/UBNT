@@ -21,6 +21,12 @@ site names, device names) are kept out of this public file.
 - The radios' SSH was open to the Internet and under brute force; the user is fixing that in another session.
 
 **Tools**
+- New MCP server `airos` in MCPServers (read-only airMAX radio health: link pairs, signal, capacity, uptimes for
+  power-vs-RF, stations, logs, SSH brute-force summary, allow-listed commands). The `unifi` server gained `networks`
+  and `client_history`; the MikroTik server gained `dhcp_health` (it flags always-broadcast and leases stuck in
+  `offered`). After the fix it reports the site router's DHCP as OK.
+- The third radio found on the site's segment is a separate 3.5 GHz access point for two other customers, not part
+  of the site's path.
 - `scripts/airos_probe.py`: find which of a few candidate passwords each airOS radio uses (one login at a time,
   first success wins), record it in a git-ignored inventory, and run read-only commands.
 - Report mailed to the operator in Swedish (user's request).
