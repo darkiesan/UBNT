@@ -3,6 +3,28 @@
 Dated record of changes made to the UBNT controller host and to this repo, newest first. Host specifics (addresses,
 site names, device names) are kept out of this public file.
 
+## 2026-12-18 — customer site: Wi-Fi clients without an address; outages traced
+
+**Clients stuck on 169.254 (fixed)**
+- Some clients on one site joined the Wi-Fi but got no DHCP address. The DHCP pool was far from full. The site's
+  own router (a MikroTik run by the customer, reached with a login the user supplied) had `always-broadcast=yes` on
+  the LAN DHCP server, so every reply went out as a broadcast, and the site's old UniFi APs (firmware 4.3.x) did not
+  deliver those to some clients: one client's lease sat in `offered` while the client kept asking. The guest VLAN's
+  DHCP server had no such setting and worked throughout.
+- Set to `always-broadcast=no` (user's go): the stuck clients were bound within a minute, none left on 169.254.
+- api-ssl enabled on that router the same way as on the operator's other MikroTiks (allow-list, plain API off), at
+  the user's request.
+
+**Recurring outages (diagnosed, not fixed)**
+- The point-to-point radio link to the site is clean (no errors, 2 % airtime, up 8 days). The outages come from the
+  site's router, one AP and the radio restarting together (power), while another AP there stays up.
+- The radios' SSH was open to the Internet and under brute force; the user is fixing that in another session.
+
+**Tools**
+- `scripts/airos_probe.py`: find which of a few candidate passwords each airOS radio uses (one login at a time,
+  first success wins), record it in a git-ignored inventory, and run read-only commands.
+- Report mailed to the operator in Swedish (user's request).
+
 ## 2026-12-18 — controller access, host repair, UniFi pinned
 
 **Access**

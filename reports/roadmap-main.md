@@ -14,9 +14,18 @@
   unsupported OS without Ubuntu Pro); or a new 24.04 VM with a newer UniFi once the user leaves 7.1. User decides.
 - **Leftovers:** NetworkManager still runs dnsmasq (now unused, 3rd resolver line); the install ISO is still mounted
   from the VM's CD drive; the default `java` alternative points at an early-access OpenJDK 9 build (UniFi uses Java 8).
+- **Customer site power (from 2026-12-18):** the router, one AP and the radio restart together every few days;
+  the operator was told to check the power feed / add a UPS. Watch the AP lost-contact alarms afterwards.
+- **Same site, smaller items:** radio link at 20 MHz (~90 Mbit/s cap) and its far-end Ethernet at 100 Mbit/s; one AP
+  offline; an address conflict in the router's lease table.
+- **Radio management exposure:** being fixed in another session (user); check it is done.
+- **unifi MCP:** a client-history tool (`stat/alluser`: new MACs per day, randomized MACs) was done inline this time;
+  worth adding if it is needed again.
 - **Clean up after the user is happy:** the change backups under `/root/claude-backup-20261218` on the host.
 
 ## Done
 
+- 2026-12-18 — Customer site Wi-Fi clients without an address: DHCP always-broadcast fixed; outages traced to
+  power at the site (see CHANGELOG).
 - 2026-12-18 — Controller shell, root and API access working; DNS, NTP, journald, disk warning fixed; UniFi pinned at
   7.1.66 and restarted; Ubuntu upgrade assessed (see CHANGELOG).
