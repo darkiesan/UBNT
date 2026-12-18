@@ -7,8 +7,8 @@
                                                                             firmware, uptime, clients (all sites if none)
   scripts/controller_api.py [...] get PATH                                  raw GET, e.g. /api/s/default/stat/health
 
-Login: [hosts.<ALIAS>] in ~/MCPServers/.ssh_hosts.toml (default alias ubntcontroller); uses api_user/api_password
-if present, else user/password (the same account as SSH). The URL defaults to https://<host>:8443, or the entry's
+Login: [hosts.<ALIAS>] in ~/MCPServers/.ssh_hosts.toml (default alias ubntcontroller); uses api_user and
+api_password (or web_api_password) if present, else user/password (the same account as SSH). The URL defaults to https://<host>:8443, or the entry's
 api_url. The controller's self-signed certificate is not verified. Only GET requests besides login/logout. One login
 per run; a failed login is not retried. Secret fields (x_*) are removed from raw output.
 Run with the shared venv: ~/.avdenv/bin/python scripts/controller_api.py ...
@@ -43,7 +43,7 @@ class Controller:
         if not e:
             sys.exit(f"{alias}: no entry in {INVENTORY}")
         self.user = e.get("api_user") or e["user"]
-        self.pw = e.get("api_password") or e["password"]
+        self.pw = e.get("api_password") or e.get("web_api_password") or e["password"]
         self.base = (base or e.get("api_url") or f"https://{e['host']}:8443").rstrip("/")
         self.s = requests.Session()
         self.s.verify = False

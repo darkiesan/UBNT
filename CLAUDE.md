@@ -40,7 +40,7 @@ That MCP server has no sudo support. For root on the controller use the repo scr
 ```
 
 Controller API (live device state, clients, events): `scripts/controller_api.py`. The UniFi admin password is
-separate from the SSH one; the script uses `api_user`/`api_password` from the inventory entry when present.
+separate from the SSH one; the script uses `api_user`/`api_password` (or `web_api_password`) from the inventory entry when present.
 
 UniFi is pinned (`apt-mark hold unifi`): the user wants to stay on the installed version for now. Don't upgrade
 UniFi, MongoDB or Java, and don't run a release upgrade, without the user's explicit go.
