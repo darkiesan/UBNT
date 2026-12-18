@@ -39,8 +39,10 @@ That MCP server has no sudo support. For root on the controller use the repo scr
 ~/.avdenv/bin/python scripts/controller_cmd.py --sudo 'command'   # as root
 ```
 
-Controller API (live device state, clients, events): `scripts/controller_api.py`. The UniFi admin password is
-separate from the SSH one; the script uses `api_user`/`api_password` (or `web_api_password`) from the inventory entry when present.
+Controller API (live device state, clients, events, firmware, guarded device actions): use the **`unifi` MCP
+server** (`~/MCPServers/servers/unifi_server.py`, alias `ubntcontroller`; skill `unifi-ops`). Its login comes from
+the `web_api_password` of the `ubntcontroller` SSH entry; the UniFi admin password is separate from the SSH one.
+`scripts/controller_api.py` is the same API as a CLI (fallback, e.g. before a Claude restart picks up the MCP).
 
 UniFi is pinned (`apt-mark hold unifi`): the user wants to stay on the installed version for now. Don't upgrade
 UniFi, MongoDB or Java, and don't run a release upgrade, without the user's explicit go.
