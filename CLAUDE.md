@@ -25,6 +25,36 @@ memory instead:
 - Which AP models, how many, and how they are reached (SSH, through the controller only, via a jump host).
 - Standing rules for changes (what needs the user's yes, reboot/adoption/firmware policy, maintenance windows).
 
+## Reaching the controller
+
+The controller host has a stored login in the `ssh-password` MCP server under the device alias `ubntcontroller`
+(`list_devices` shows host and user; the password never leaves the server). Do not retry a failing login in a
+loop; tell the user.
+
+That MCP server has no sudo support. For root on the controller use the repo script, which feeds the entry's
+`sudo_password` to `sudo -S` (read-only checks freely; changes follow the user's rules):
+
+```bash
+~/.avdenv/bin/python scripts/controller_cmd.py 'command'          # as the login user (same as the MCP `run`)
+~/.avdenv/bin/python scripts/controller_cmd.py --sudo 'command'   # as root
+```
+
+Controller API (live device state, clients, events): `scripts/controller_api.py`. The UniFi admin password is
+separate from the SSH one; the script uses `api_user`/`api_password` from the inventory entry when present.
+
+UniFi is pinned (`apt-mark hold unifi`): the user wants to stay on the installed version for now. Don't upgrade
+UniFi, MongoDB or Java, and don't run a release upgrade, without the user's explicit go.
+
+Sites, devices and WLANs can be read without root from the controller's local MongoDB
+(`mongo --quiet --port 27117 ace`); never print `x_*` fields (passphrases, keys, device SSH password). Live device
+state is not in the database; that needs the controller's web/API login.
+
+The controller is a self-hosted UniFi Network install on an Ubuntu VM (VMware, no VMware Tools, so no guest
+operations from the hypervisor), not a Cloud Key or UniFi OS console. Ubiquiti default logins do not apply:
+there is no `ubnt` account, `root` has no password and root password login is disabled; the only way in over SSH
+is the one admin account created at install, then `sudo`. Host details (address, account, versions, where the VM
+runs, how to inspect its nightly backup offline) are in project memory, not here.
+
 ## Tooling available outside this repo
 
 - `~/MCPServers` holds the user's MCP servers. None is specific to the UBNT controller or APs. The generic ones
