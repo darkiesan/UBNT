@@ -1,0 +1,28 @@
+# Secrets / keys / PKI material
+*.pem
+*.key
+*.p12
+*.pfx
+*.ovpn
+.env
+.vault_pass*
+vault_pass*
+
+# UniFi controller backups and site exports (contain Wi-Fi keys and device credentials)
+*.unf
+*.unifi
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors / OS
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Claude Code local settings (may contain secrets)
+.claude/settings.local.json
