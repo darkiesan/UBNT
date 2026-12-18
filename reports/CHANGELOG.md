@@ -1,0 +1,33 @@
+# Changelog
+
+Dated record of changes made to the UBNT controller host and to this repo, newest first. Host specifics (addresses,
+site names, device names) are kept out of this public file.
+
+## 2026-12-18 — controller access, host repair, UniFi pinned
+
+**Access**
+- The shell login that works is the one admin account created at install (then `sudo`). `root` password login is
+  disabled and there is no `ubnt` account; this was found by inspecting the VM's nightly backup offline, read-only,
+  without touching the live VM. The user set a new password for that account at the console.
+- `scripts/controller_cmd.py`: run a command on the host, optionally as root (the ssh-password MCP server has no sudo).
+- `scripts/controller_api.py`: read-only UniFi API client. The UniFi admin password differs from the SSH one and is
+  read from `web_api_password` in the inventory.
+
+**Host changes (user's request; backups of every changed file on the host under `/root/claude-backup-20261218`)**
+- DNS: NetworkManager's local dnsmasq had stopped answering, so the host and UniFi could not resolve names since at
+  least 2026-06 (no firmware/EOL checks, apt lists from 2024). The resolvers used by the rest of the host's network
+  are now first in `resolv.conf` (resolvconf `head`), and both NetworkManager profiles list both of them.
+- NTP: timesyncd drop-in pointing at the same network's NTP servers by IP; the clock was 130 s behind, now synced.
+- journald: the usual limits (250M, 14 days) as a drop-in; the journal is volatile here, so they apply at next boot
+  (journald not restarted on systemd 229).
+- Old MongoDB 2.6 leftover libraries autoremoved; `apt-get clean`; nightly disk warning in `/etc/cron.daily`.
+- Log rotation checked, no change needed.
+- **`apt-mark hold unifi`**: the user wants to stay on UniFi Network 7.1.66 for now; the Ubiquiti repo offers 8.2.93.
+- UniFi restarted on the user's go so it picks up the resolver change: web back in 23 s, all previously connected
+  devices back within 5 minutes, firmware checks work again.
+
+**Decisions**
+- Firmware auto-upgrade stays ON on the sites that have it (user). With working DNS the controller now offers new
+  firmware, so those sites upgrade at their scheduled hour (03:00).
+- Ubuntu upgrade assessed, not done: UniFi 7.1.66 needs MongoDB < 4.0 and Java 8/11, which 18.04 and 20.04 provide
+  (MongoDB 3.6) and 22.04/24.04 do not. 18.04/20.04 are themselves out of standard support.

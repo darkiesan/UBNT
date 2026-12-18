@@ -5,6 +5,12 @@
   scripts/controller_api.py [...] sites                                     sites: name (API id), description, devices
   scripts/controller_api.py [...] devices [SITE]                            per device: site, name, model, IP, state,
                                                                             firmware, uptime, clients (all sites if none)
+  scripts/controller_api.py [...] offline [SITE]                            devices not connected, with days since last
+                                                                            seen, plus a per-site summary (last seen is
+                                                                            held in memory only: a controller restart
+                                                                            loses it -> "unknown")
+  scripts/controller_api.py [...] upgrades [SITE]                           connected devices with newer firmware offered,
+                                                                            and each site's auto-upgrade setting/hour
   scripts/controller_api.py [...] get PATH                                  raw GET, e.g. /api/s/default/stat/health
 
 Login: [hosts.<ALIAS>] in ~/MCPServers/.ssh_hosts.toml (default alias ubntcontroller); uses api_user and
@@ -17,6 +23,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import tomllib
 
 import requests
@@ -66,6 +73,17 @@ class Controller:
         r.raise_for_status()
         return r.json()
 
+    def sites(self, only=None):
+        sites = self.get("/api/self/sites")["data"]
+        if only:
+            sites = [s for s in sites if only in (s["name"], s.get("desc"))]
+            if not sites:
+                sys.exit(f"no site {only!r}")
+        return sorted(sites, key=lambda s: s.get("desc", ""))
+
+    def devices(self, site):
+        return sorted(self.get(f"/api/s/{site['name']}/stat/device")["data"], key=lambda x: x.get("name", ""))
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -74,8 +92,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("login")
     sub.add_parser("sites")
-    d = sub.add_parser("devices")
-    d.add_argument("site", nargs="?")
+    for name in ("devices", "offline", "upgrades"):
+        sub.add_parser(name).add_argument("site", nargs="?")
     g = sub.add_parser("get")
     g.add_argument("path")
     a = ap.parse_args()
@@ -89,17 +107,40 @@ def main():
             for s in sorted(c.get("/api/self/sites")["data"], key=lambda s: s.get("desc", "")):
                 print(f"{s['name']:10s} {s.get('desc', ''):30s} role={s.get('role', '')}")
         elif a.cmd == "devices":
-            sites = c.get("/api/self/sites")["data"]
-            if a.site:
-                sites = [s for s in sites if a.site in (s["name"], s.get("desc"))]
-                if not sites:
-                    sys.exit(f"no site {a.site!r}")
-            for s in sorted(sites, key=lambda s: s.get("desc", "")):
-                for dv in sorted(c.get(f"/api/s/{s['name']}/stat/device")["data"], key=lambda x: x.get("name", "")):
+            for s in c.sites(a.site):
+                for dv in c.devices(s):
                     up = dv.get("uptime") or 0
                     print(f"{s.get('desc', s['name'])[:22]:22s} {dv.get('name', dv.get('mac', ''))[:24]:24s} "
                           f"{dv.get('model', ''):10s} {dv.get('ip', ''):15s} {STATE.get(dv.get('state'), dv.get('state')):16s} "
                           f"{dv.get('version', ''):14s} up={up // 86400}d clients={dv.get('num_sta', '')}")
+        elif a.cmd == "offline":
+            now, total, summary = time.time(), 0, []
+            for s in c.sites(a.site):
+                ages = []
+                for dv in c.devices(s):
+                    if dv.get("state") == 1:
+                        continue
+                    seen = dv.get("last_seen")
+                    age = f"{(now - seen) / 86400:.0f}d" if seen else "unknown"
+                    ages.append((now - seen) / 86400 if seen else None)
+                    print(f"{s.get('desc', s['name'])[:22]:22s} {dv.get('name', dv.get('mac', ''))[:24]:24s} "
+                          f"{dv.get('model', ''):10s} {STATE.get(dv.get('state'), dv.get('state')):16s} last seen {age}")
+                if ages:
+                    known = [x for x in ages if x is not None]
+                    span = f"last seen {min(known):.0f}-{max(known):.0f} days ago" if known else "last seen unknown"
+                    summary.append(f"  {s.get('desc', s['name'])[:22]:22s} {len(ages):3d} offline, {span}")
+                    total += len(ages)
+            print(f"--- {total} offline" + ("\n" + "\n".join(summary) if summary else ""))
+        elif a.cmd == "upgrades":
+            total = 0
+            for s in c.sites(a.site):
+                mgmt = next((x for x in c.get(f"/api/s/{s['name']}/get/setting")["data"] if x.get("key") == "mgmt"), {})
+                auto = f"auto-upgrade ON at {mgmt.get('auto_upgrade_hour', '?')}h" if mgmt.get("auto_upgrade") else "auto-upgrade off"
+                up = [d for d in c.devices(s) if d.get("state") == 1 and d.get("upgradable")]
+                total += len(up)
+                kinds = sorted({f"{d.get('model')} {d.get('version')}->{d.get('upgrade_to_firmware', '?')}" for d in up})
+                print(f"{s.get('desc', s['name'])[:22]:22s} {auto:24s} upgradable now: {len(up):2d}  {', '.join(kinds)}")
+            print(f"--- {total} connected device(s) with newer firmware offered")
         elif a.cmd == "get":
             print(json.dumps(scrub(c.get(a.path)), indent=1, ensure_ascii=False))
 
